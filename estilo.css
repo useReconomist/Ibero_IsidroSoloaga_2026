@@ -1,0 +1,122 @@
+/* ============================================
+   GeoLab 2026 — Estilos para presentación
+   ============================================ */
+
+/* ── Columnas a pantalla completa ── */
+.reveal .slides section .columns {
+  display: flex !important;
+  height: 680px;
+  align-items: stretch;
+  gap: 0;
+  margin-top: -6px;
+}
+
+/* ── Panel izquierdo: texto e insights ── */
+.left-panel {
+  height: 100%;
+  padding: 14px 28px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  border-right: 1px solid rgba(255,255,255,0.12);
+}
+
+.left-panel p {
+  font-size: 0.82em;
+  line-height: 1.55;
+  color: rgba(255,255,255,0.82);
+  margin: 4px 0;
+}
+
+/* ── Panel derecho: mapa ── */
+.map-panel {
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Cajas de insight ── */
+.insight-box {
+  background: rgba(255,255,255,0.055);
+  border-left: 3px solid #e74c3c;
+  padding: 9px 13px;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.78em;
+  line-height: 1.45;
+  color: rgba(255,255,255,0.88);
+}
+
+.insight-box strong, .insight-box b {
+  color: #f39c12;
+}
+
+/* ── Tabs del panel-tabset ── */
+.reveal .panel-tabset {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.reveal .panel-tabset .nav-tabs {
+  border-bottom: 1px solid rgba(255,255,255,0.18) !important;
+  flex-shrink: 0;
+  padding: 0 10px;
+  background: rgba(255,255,255,0.03);
+}
+
+.reveal .panel-tabset .nav-link {
+  color: rgba(255,255,255,0.55) !important;
+  font-size: 0.78em !important;
+  padding: 5px 14px !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px 6px 0 0 !important;
+  transition: all 0.2s ease;
+}
+
+.reveal .panel-tabset .nav-link:hover {
+  color: rgba(255,255,255,0.85) !important;
+  background: rgba(255,255,255,0.07) !important;
+}
+
+.reveal .panel-tabset .nav-link.active {
+  color: #fff !important;
+  background: rgba(52,152,219,0.25) !important;
+  border-color: rgba(52,152,219,0.5) rgba(52,152,219,0.5) transparent !important;
+}
+
+.reveal .panel-tabset .tab-content {
+  flex: 1;
+  overflow: hidden;
+}
+
+.reveal .panel-tabset .tab-pane {
+  height: 100%;
+}
+
+/* ── Encabezado del slide ── */
+.reveal h2 {
+  font-size: 1.35em !important;
+  border-bottom: 2px solid #e74c3c;
+  padding-bottom: 6px;
+  margin-bottom: 10px !important;
+}
+
+/* ── Badge de dato / stat ── */
+.stat-pill {
+  display: inline-block;
+  background: rgba(231,76,60,0.25);
+  border: 1px solid rgba(231,76,60,0.5);
+  border-radius: 20px;
+  padding: 2px 11px;
+  font-size: 0.75em;
+  color: #f39c12;
+  margin: 2px 3px;
+  font-weight: 600;
+}
+
+/* ── Leaflet dentro de tab ── */
+.leaflet-container {
+  background: #0d1117 !important;
+}

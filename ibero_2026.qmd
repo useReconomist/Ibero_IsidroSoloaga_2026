@@ -1,0 +1,799 @@
+---
+title: "El Poder de los Datos Espaciales"
+subtitle: "Marketing · Historia · Economia · Urbanismo · Salud · Rutas · Plataformas"
+author: "GeoLab 2026"
+format:
+  revealjs:
+    theme: night
+    slide-number: true
+    width: 1400
+    height: 820
+    scale: 1.0
+    transition: slide
+    background-transition: fade
+    css: estilo.css
+    footer: "GeoLab · Ibero 2026"
+editor: visual
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+# install.packages(c("leaflet", "leaflet.extras", "plotly"))
+library(leaflet)
+library(leaflet.extras)
+library(plotly)
+
+iso_circle <- function(lng, lat, radius_m, n = 90) {
+  a    <- seq(0, 2 * pi, length.out = n + 1)
+  dlng <- radius_m / (111320 * cos(lat * pi / 180))
+  dlat <- radius_m / 110540
+  list(lng = lng + dlng * cos(a), lat = lat + dlat * sin(a))
+}
+```
+
+##  {background-color="#0a0a1a"}
+
+::::: {style="display:flex; flex-direction:column; align-items:center;             justify-content:center; height:640px; text-align:center; gap:18px;"}
+::: {style="font-size:0.8em; color:#e74c3c; letter-spacing:5px;             text-transform:uppercase;"}
+GeoLab · Ibero 2026
+:::
+
+<h1 style="font-size:2.6em; font-weight:800; margin:0; line-height:1.1;">
+
+El Poder de los<br> [Datos Espaciales]{style="color:#3498db;"}
+
+</h1>
+
+<p style="color:#aaa; font-size:1.05em; margin:0;">
+
+[Marketing]{style="color:#e74c3c;"}  ·  [Historia]{style="color:#3498db;"}  ·  [Economia]{style="color:#2ecc71;"}  ·  [y mucho mas]{style="color:#f39c12;"}
+
+</p>
+
+::: {style="margin-top:10px; font-size:0.78em; color:rgba(255,255,255,0.4);             max-width:600px; line-height:1.6;"}
+Los datos espaciales conectan <em>donde</em> suceden las cosas con <em>por que</em> suceden, transformando coordenadas en decisiones.
+:::
+:::::
+
+------------------------------------------------------------------------
+
+## Marketing {.smaller}
+
+::::::::::: columns
+::::::: {.column width="36%"}
+:::::: left-panel
+**Donde estan tus clientes?**
+
+Los datos espaciales transforman la estrategia comercial: revelan patrones de consumo invisibles en tablas, guian la apertura de nuevas sucursales y permiten hipersegmentar campanas por zona, colonia o AGEB.
+
+::: insight-box
+El <b>42 %</b> de las ventas se concentran en un radio de 2 km alrededor de los nodos de mayor densidad poblacional.
+:::
+
+::: insight-box
+Las sucursales con <b>menor competencia</b> en 1 km reportan un ticket promedio <b>30 % mayor</b>.
+:::
+
+::: insight-box
+Los heatmaps reducen el tiempo de decision para apertura de nuevas tiendas en un <b>60 %</b> vs. analisis tradicional.
+:::
+::::::
+:::::::
+
+::::: {.column width="64%"}
+:::: map-panel
+::: panel-tabset
+### Sucursales
+
+```{r}
+#| echo: false
+tiendas <- data.frame(
+  nombre  = c("Centro Historico","Polanco","Coyoacan",
+               "Santa Fe","Tlalpan","Xochimilco"),
+  lat     = c(19.4326,19.4321,19.3502,19.3601,19.2909,19.2567),
+  lng     = c(-99.1332,-99.1861,-99.1620,-99.2705,-99.1780,-99.1022),
+  ventas  = c(420,380,290,310,180,145),
+  ticket  = c(850,1200,650,950,420,380)
+)
+pal_v <- colorNumeric(c("#2c3e50","#3498db","#f39c12","#e74c3c"), tiendas$ventas)
+
+leaflet(tiendas, height=570) |>
+  addProviderTiles(providers$CartoDB.DarkMatter) |>
+  addCircleMarkers(
+    lat=~lat, lng=~lng,
+    radius=~sqrt(ventas)*1.6, fillColor=~pal_v(ventas),
+    color="white", weight=1.5, fillOpacity=0.88,
+    popup=~paste0(
+      "<div style='font-family:sans-serif;min-width:160px'>",
+      "<b style='color:#f39c12;font-size:1.1em'>",nombre,"</b>",
+      "<hr style='margin:4px 0;opacity:.3'>",
+      "Ventas: <b>$",ventas,"k</b> MXN<br>",
+      "Ticket prom.: <b>$",ticket,"</b> MXN</div>"
+    ), label=~nombre) |>
+  addLegend("bottomright", pal=pal_v, values=~ventas,
+            title="Ventas (k MXN)", opacity=0.85) |>
+  setView(-99.19,19.38,zoom=11)
+```
+
+### Densidad de clientes
+
+```{r}
+#| echo: false
+set.seed(123)
+clientes <- data.frame(
+  lat=c(rnorm(280,19.432,0.018),rnorm(200,19.435,0.009),
+        rnorm(160,19.350,0.013),rnorm(80,19.360,0.007)),
+  lng=c(rnorm(280,-99.133,0.018),rnorm(200,-99.186,0.009),
+        rnorm(160,-99.162,0.013),rnorm(80,-99.270,0.007))
+)
+leaflet(clientes, height=570) |>
+  addProviderTiles(providers$CartoDB.DarkMatter) |>
+  addHeatmap(lat=~lat, lng=~lng, radius=30, blur=30) |>
+  setView(-99.19,19.38,zoom=11)
+```
+
+### Ventas por zona
+
+```{r}
+#| echo: false
+zonas <- data.frame(
+  zona       =c("Centro","Polanco","Coyoacan","Santa Fe","Tlalpan","Xochimilco"),
+  ventas     =c(420,380,290,310,180,145),
+  crecimiento=c(12,8,22,5,18,30)
+)
+plot_ly(zonas, height=560) |>
+  add_bars(x=~zona, y=~ventas,
+    marker=list(color=c("#e74c3c","#e67e22","#f39c12","#3498db","#2ecc71","#1abc9c"),
+                line=list(color="rgba(255,255,255,0.2)",width=1)),
+    text=~paste0("+",crecimiento,"%"), textposition="outside",
+    textfont=list(color="#f39c12",size=13,family="monospace")) |>
+  layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+         font=list(color="white",size=12),
+         xaxis=list(title="",gridcolor="rgba(255,255,255,0.06)"),
+         yaxis=list(title="Ventas (miles MXN)",gridcolor="rgba(255,255,255,0.1)"),
+         showlegend=FALSE, margin=list(t=50,b=20))
+```
+:::
+::::
+:::::
+:::::::::::
+
+------------------------------------------------------------------------
+
+## Historia {.smaller}
+
+::::::::::: columns
+::::::: {.column width="36%"}
+:::::: left-panel
+**El territorio como fuente historica**
+
+Los datos espaciales permiten reconstruir rutas de intercambio, analizar la expansion de civilizaciones y descubrir patrones de asentamiento que los documentos escritos nunca describen.
+
+::: insight-box
+Teotihuacan ejercio influencia en un radio de mas de <b>1 000 km</b>, desde Oaxaca hasta la costa del Golfo.
+:::
+
+::: insight-box
+Las rutas prehispanicas de comercio coinciden en un <b>73 %</b> con el trazado de autopistas federales modernas.
+:::
+
+::: insight-box
+El analisis LiDAR ha revelado mas de <b>200 sitios arqueologicos</b> en la selva maya en la ultima decada.
+:::
+::::::
+:::::::
+
+::::: {.column width="64%"}
+:::: map-panel
+::: panel-tabset
+### Sitios arqueologicos
+
+```{r}
+#| echo: false
+sitios <- data.frame(
+  nombre =c("Teotihuacan","Chichen Itza","Palenque","Monte Alban",
+             "Tula","Uxmal","Cholula","El Tajin","Mitla","Bonampak"),
+  lat    =c(19.6925,20.6843,17.4838,17.0437,20.0579,
+             20.3595,19.0575,20.4484,16.9236,16.7030),
+  lng    =c(-98.8438,-88.5678,-92.0465,-96.7676,-99.3396,
+             -89.7711,-98.3018,-97.3778,-96.3631,-91.0650),
+  cultura=c("Teotihuacana","Maya","Maya","Zapoteca","Tolteca",
+             "Maya","Cholulteca","Totonaca","Zapoteca","Maya"),
+  periodo=c("100 aC-650 dC","600-1200 dC","600-900 dC","500 aC-750 dC",
+             "700-1150 dC","700-1000 dC","300-900 dC","600-1200 dC",
+             "200-700 dC","580-900 dC")
+)
+pal_cult <- colorFactor(c("#e74c3c","#3498db","#2ecc71","#f39c12","#9b59b6"),
+                         levels=c("Teotihuacana","Maya","Zapoteca","Tolteca","Cholulteca","Totonaca"))
+icons_sitio <- awesomeIcons(icon="university",library="fa",
+                             markerColor="darkred",iconColor="white")
+leaflet(sitios, height=570) |>
+  addProviderTiles(providers$Esri.WorldImagery) |>
+  addProviderTiles(providers$CartoDB.PositronOnlyLabels,options=tileOptions(opacity=0.4)) |>
+  addAwesomeMarkers(lat=~lat,lng=~lng,icon=icons_sitio,
+    popup=~paste0("<div style='font-family:sans-serif;min-width:170px'>",
+                  "<b style='color:#f39c12;font-size:1.1em'>",nombre,"</b>",
+                  "<hr style='margin:4px 0;opacity:.3'>",
+                  "Cultura: <b>",cultura,"</b><br>Periodo: ",periodo,"</div>"),
+    label=~nombre) |>
+  addCircleMarkers(lat=~lat,lng=~lng,radius=22,fillColor=~pal_cult(cultura),
+                   color="transparent",fillOpacity=0.18) |>
+  addLegend("bottomright",pal=pal_cult,values=~cultura,title="Cultura",opacity=0.85) |>
+  setView(-95,19.5,zoom=5)
+```
+
+### Rutas comerciales prehispanicas
+
+```{r}
+#| echo: false
+ruta_sur  <-data.frame(lat=c(19.69,19.06,18.86,17.04,16.92),
+                        lng=c(-98.84,-98.30,-98.20,-96.77,-96.36))
+ruta_golfo<-data.frame(lat=c(19.69,20.06,20.45,21.14),
+                        lng=c(-98.84,-99.34,-97.38,-97.66))
+ruta_maya <-data.frame(lat=c(19.06,20.68,20.36),
+                        lng=c(-98.30,-88.57,-89.77))
+nodos<-data.frame(
+  nombre=c("Teotihuacan","Cholula","Monte Alban","El Tajin","Chichen Itza","Uxmal"),
+  lat=c(19.69,19.06,17.04,20.45,20.68,20.36),
+  lng=c(-98.84,-98.30,-96.77,-97.38,-88.57,-89.77),
+  tipo=c("Centro principal","Nodo","Nodo","Nodo","Centro principal","Nodo")
+)
+leaflet(height=570) |>
+  addProviderTiles(providers$CartoDB.Voyager) |>
+  addPolylines(data=ruta_sur, lat=~lat,lng=~lng,color="#e74c3c",weight=3.5,
+               opacity=0.9,dashArray="10,5",label="Ruta Sur") |>
+  addPolylines(data=ruta_golfo,lat=~lat,lng=~lng,color="#3498db",weight=3.5,
+               opacity=0.9,dashArray="10,5",label="Ruta Golfo") |>
+  addPolylines(data=ruta_maya, lat=~lat,lng=~lng,color="#f39c12",weight=3.5,
+               opacity=0.9,dashArray="10,5",label="Ruta Maya") |>
+  addCircleMarkers(data=nodos,lat=~lat,lng=~lng,
+    radius=~ifelse(tipo=="Centro principal",10,7),
+    fillColor=~ifelse(tipo=="Centro principal","#e74c3c","#fff"),
+    color="white",weight=2,fillOpacity=0.95,
+    label=~nombre,popup=~paste0("<b>",nombre,"</b><br>",tipo)) |>
+  addLegend("bottomright",colors=c("#e74c3c","#3498db","#f39c12"),
+            labels=c("Ruta Sur","Ruta Golfo","Ruta Maya"),
+            title="Rutas comerciales",opacity=0.9) |>
+  setView(-95,19.5,zoom=5)
+```
+
+### Linea de tiempo
+
+```{r}
+#| echo: false
+culturas<-data.frame(
+  Cultura=c("Olmeca","Zapoteca","Teotihuacana","Maya Clasico","Tolteca","Azteca / Mexica"),
+  Inicio =c(-1500,-500,-100,250,700,1300),
+  Fin    =c(-400,750,650,900,1150,1521),
+  Color  =c("#3498db","#2ecc71","#e74c3c","#9b59b6","#f39c12","#1abc9c")
+)
+fig<-plot_ly(height=560)
+for(i in seq_len(nrow(culturas))){
+  fig<-add_segments(fig,
+    x=culturas$Inicio[i],xend=culturas$Fin[i],
+    y=culturas$Cultura[i],yend=culturas$Cultura[i],
+    line=list(color=culturas$Color[i],width=24),showlegend=FALSE,
+    hovertemplate=paste0("<b>",culturas$Cultura[i],"</b><br>",
+      culturas$Inicio[i]," - ",culturas$Fin[i]," dC<extra></extra>"))
+}
+layout(fig,paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",
+       font=list(color="white",size=12),
+       xaxis=list(title="Ano (aC / dC)",gridcolor="rgba(255,255,255,0.12)",
+                  zerolinecolor="rgba(255,255,255,0.3)"),
+       yaxis=list(title="",tickfont=list(size=13),categoryorder="array",
+                  categoryarray=rev(culturas$Cultura)),
+       margin=list(l=160,t=40,b=50))
+```
+:::
+::::
+:::::
+:::::::::::
+
+------------------------------------------------------------------------
+
+## Economia {.smaller}
+
+::::::::::: columns
+::::::: {.column width="36%"}
+:::::: left-panel
+**La geografia determina el desarrollo**
+
+El analisis espacial revela desigualdades regionales, identifica clusters industriales y explica por que algunas regiones crecen mientras otras se rezagan, informacion clave para politicas publicas e inversion.
+
+::: insight-box
+Solo <b>5 estados</b> concentran el <b>50 %</b> del PIB nacional: CDMX, NL, Edomex, Jalisco y Veracruz.
+:::
+
+::: insight-box
+Los parques industriales del norte tienen una correlacion espacial de <b>r = 0.87</b> con el PIB per capita estatal.
+:::
+
+::: insight-box
+La distancia a una carretera federal explica hasta el <b>34 %</b> de la varianza en pobreza a nivel municipal.
+:::
+::::::
+:::::::
+
+::::: {.column width="64%"}
+:::: map-panel
+::: panel-tabset
+### PIB total por estado
+
+```{r}
+#| echo: false
+estados<-data.frame(
+  nombre =c("CDMX","Nuevo Leon","Estado de Mexico","Jalisco","Veracruz",
+             "Guanajuato","Puebla","Tamaulipas","Coahuila","Chihuahua",
+             "Sonora","Baja California","Sinaloa","Queretaro","Michoacan"),
+  lat    =c(19.43,25.59,19.47,20.66,19.18,21.02,18.86,24.27,27.06,28.63,
+             29.07,30.84,24.82,20.59,19.22),
+  lng    =c(-99.13,-99.99,-99.76,-103.35,-96.14,-101.26,-98.20,-98.84,
+             -101.71,-106.07,-110.96,-115.45,-107.39,-100.39,-101.74),
+  pib_mmd=c(2850,1380,1190,1050,720,680,590,540,510,490,420,380,310,305,285),
+  pib_pc =c(85000,72000,31000,48000,24000,42000,28000,55000,53000,52000,
+             49000,44000,32000,58000,21000)
+)
+pal_pib<-colorNumeric(c("#1a1a3e","#2c3e50","#2980b9","#f39c12","#e74c3c"),estados$pib_mmd)
+leaflet(estados,height=570) |>
+  addProviderTiles(providers$CartoDB.DarkMatterNoLabels) |>
+  addProviderTiles(providers$CartoDB.DarkMatterOnlyLabels,options=tileOptions(opacity=0.6)) |>
+  addCircleMarkers(lat=~lat,lng=~lng,radius=~sqrt(pib_mmd/8),fillColor=~pal_pib(pib_mmd),
+    color="white",weight=1.2,fillOpacity=0.88,
+    popup=~paste0("<div style='font-family:sans-serif;min-width:180px'>",
+                  "<b style='color:#f39c12;font-size:1.1em'>",nombre,"</b>",
+                  "<hr style='margin:4px 0;opacity:.3'>",
+                  "PIB total: <b>$",format(pib_mmd,big.mark=",")," M MXN</b><br>",
+                  "PIB per capita: <b>$",format(pib_pc,big.mark=",")," MXN</b></div>"),
+    label=~paste0(nombre," · $",format(pib_mmd,big.mark=","),"M")) |>
+  addLegend("bottomright",pal=pal_pib,values=~pib_mmd,
+            title="PIB (millones MXN)",opacity=0.85) |>
+  setView(-102,24,zoom=4)
+```
+
+### PIB per capita
+
+```{r}
+#| echo: false
+pal_pc<-colorNumeric(c("#1a3a5c","#2c7bb6","#abd9e9","#fdae61","#d7191c"),estados$pib_pc)
+leaflet(estados,height=570) |>
+  addProviderTiles(providers$CartoDB.DarkMatterNoLabels) |>
+  addProviderTiles(providers$CartoDB.DarkMatterOnlyLabels,options=tileOptions(opacity=0.6)) |>
+  addCircleMarkers(lat=~lat,lng=~lng,radius=15,fillColor=~pal_pc(pib_pc),
+    color="white",weight=1.2,fillOpacity=0.9,
+    popup=~paste0("<div style='font-family:sans-serif;min-width:180px'>",
+                  "<b style='color:#f39c12;font-size:1.1em'>",nombre,"</b>",
+                  "<hr style='margin:4px 0;opacity:.3'>",
+                  "PIB per capita: <b>$",format(pib_pc,big.mark=",")," MXN</b></div>"),
+    label=~paste0(nombre," · $",format(pib_pc,big.mark=","))) |>
+  addLegend("bottomright",pal=pal_pc,values=~pib_pc,
+            title="PIB per capita (MXN)",opacity=0.85) |>
+  setView(-102,24,zoom=4)
+```
+
+### PIB total vs PIB per capita
+
+```{r}
+#| echo: false
+plot_ly(estados,height=560) |>
+  add_markers(x=~pib_mmd,y=~pib_pc,text=~nombre,
+    marker=list(size=16,color=~pib_mmd,
+      colorscale=list(c(0,"#3498db"),c(0.4,"#f39c12"),c(1,"#e74c3c")),
+      showscale=TRUE,
+      colorbar=list(title="PIB total (M)",titlefont=list(color="white"),
+                    tickfont=list(color="white")),
+      line=list(color="rgba(255,255,255,0.4)",width=1)),
+    hovertemplate=paste0("<b>%{text}</b><br>PIB total: $%{x:,.0f} M MXN<br>",
+                          "PIB per capita: $%{y:,.0f} MXN<extra></extra>")) |>
+  add_text(x=~pib_mmd,y=~pib_pc,text=~nombre,textposition="top center",
+           textfont=list(size=9,color="rgba(255,255,255,0.65)"),showlegend=FALSE) |>
+  layout(paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",
+         font=list(color="white",size=12),
+         xaxis=list(title="PIB Total (millones MXN)",gridcolor="rgba(255,255,255,0.1)"),
+         yaxis=list(title="PIB per capita (MXN)",gridcolor="rgba(255,255,255,0.1)"),
+         showlegend=FALSE,margin=list(t=40,r=80))
+```
+:::
+::::
+:::::
+:::::::::::
+
+------------------------------------------------------------------------
+
+## Urbanismo {.smaller}
+
+::::::::::: columns
+::::::: {.column width="36%"}
+:::::: left-panel
+**Accesibilidad, movilidad y densidad**
+
+Las isocronas revelan que tan lejos llega una persona caminando o en auto desde cualquier punto. Combinadas con datos de densidad, permiten planear transporte, ubicar equipamiento y diagnosticar inequidades de acceso.
+
+::: insight-box
+El <b>68 %</b> de los habitantes de Cuauhtemoc tiene acceso a una estacion de Metro a <b>menos de 10 min</b> a pie.
+:::
+
+::: insight-box
+El tiempo de traslado al trabajo supera <b>90 min</b> diarios para el <b>40 %</b> de la ZMCDMX.
+:::
+
+::: insight-box
+Iztapalapa concentra <b>1.8 M de hab.</b> con <b>16 000 hab/km²</b>, una de las densidades mas altas de LATAM.
+:::
+::::::
+:::::::
+
+::::: {.column width="64%"}
+:::: map-panel
+::: panel-tabset
+### Isocronas
+
+```{r}
+#| echo: false
+cx <- -99.1676; cy <- 19.4270
+poi<-data.frame(
+  nombre=c("Angel de la Independencia","Bellas Artes","Zocalo","Chapultepec",
+           "Alameda Central","Tlatelolco","Metro Insurgentes","Metro Balderas","Metro Hidalgo"),
+  lat=c(19.4270,19.4352,19.4326,19.4204,19.4355,19.4529,19.4148,19.4276,19.4373),
+  lng=c(-99.1676,-99.1412,-99.1332,-99.1819,-99.1470,-99.1366,-99.1649,-99.1417,-99.1461),
+  tipo=c("Monumento","Cultura","Gobierno","Parque","Parque","Historico","Metro","Metro","Metro")
+)
+pal_poi<-colorFactor(c("#f39c12","#3498db","#e74c3c","#2ecc71","#9b59b6","#1abc9c"),
+                      levels=unique(poi$tipo))
+leaflet(height=570) |>
+  addProviderTiles(providers$CartoDB.Voyager) |>
+  addPolygons(lng=iso_circle(cx,cy,6000)$lng,lat=iso_circle(cx,cy,6000)$lat,
+              fillColor="#9b59b6",fillOpacity=0.12,color="#9b59b6",weight=1.2,
+              label="Auto 15 min") |>
+  addPolygons(lng=iso_circle(cx,cy,2500)$lng,lat=iso_circle(cx,cy,2500)$lat,
+              fillColor="#f39c12",fillOpacity=0.15,color="#f39c12",weight=1.5,
+              label="Auto 5 min") |>
+  addPolygons(lng=iso_circle(cx,cy,1200)$lng,lat=iso_circle(cx,cy,1200)$lat,
+              fillColor="#e74c3c",fillOpacity=0.18,color="#e74c3c",weight=1.5,
+              label="Caminando 15 min") |>
+  addPolygons(lng=iso_circle(cx,cy,800)$lng, lat=iso_circle(cx,cy,800)$lat,
+              fillColor="#3498db",fillOpacity=0.22,color="#3498db",weight=1.8,
+              label="Caminando 10 min") |>
+  addPolygons(lng=iso_circle(cx,cy,400)$lng, lat=iso_circle(cx,cy,400)$lat,
+              fillColor="#2ecc71",fillOpacity=0.30,color="#2ecc71",weight=2,
+              label="Caminando 5 min") |>
+  addCircleMarkers(data=poi,lat=~lat,lng=~lng,radius=7,fillColor=~pal_poi(tipo),
+                   color="white",weight=1.5,fillOpacity=0.95,
+                   label=~nombre,popup=~paste0("<b>",nombre,"</b><br><i>",tipo,"</i>")) |>
+  addLegend("bottomright",
+            colors=c("#2ecc71","#3498db","#e74c3c","#f39c12","#9b59b6"),
+            labels=c("Caminar 5 min","Caminar 10 min","Caminar 15 min",
+                     "Auto 5 min","Auto 15 min"),
+            title="Isocronas",opacity=0.85) |>
+  setView(cx,cy,zoom=13)
+```
+
+### Densidad poblacional
+
+```{r}
+#| echo: false
+alcaldias<-data.frame(
+  nombre   =c("Iztapalapa","Gustavo A. Madero","Alvaro Obregon","Tlalpan","Xochimilco",
+               "Coyoacan","Cuauhtemoc","Benito Juarez","Miguel Hidalgo","Iztacalco",
+               "Venustiano Carranza","Tlahuac"),
+  lat      =c(19.355,19.478,19.362,19.291,19.257,19.350,19.432,
+               19.392,19.418,19.395,19.430,19.282),
+  lng      =c(-98.999,-99.112,-99.218,-99.178,-99.102,-99.162,
+               -99.140,-99.161,-99.188,-99.097,-99.100,-99.006),
+  poblacion=c(1835486,1185772,749982,677104,442178,614447,
+               545884,434153,372889,384326,430978,360265),
+  densidad =c(16000,11000,6200,1800,2800,6700,17000,19000,5100,19500,13000,4200)
+)
+pal_pob<-colorNumeric(c("#1a1a3e","#2980b9","#f39c12","#e74c3c"),alcaldias$poblacion)
+leaflet(alcaldias,height=570) |>
+  addProviderTiles(providers$CartoDB.DarkMatter) |>
+  addCircleMarkers(lat=~lat,lng=~lng,radius=~sqrt(poblacion/4000),
+    fillColor=~pal_pob(poblacion),color="white",weight=1.2,fillOpacity=0.85,
+    popup=~paste0("<div style='font-family:sans-serif;min-width:190px'>",
+                  "<b style='color:#f39c12;font-size:1.1em'>",nombre,"</b>",
+                  "<hr style='margin:4px 0;opacity:.3'>",
+                  "Poblacion: <b>",format(poblacion,big.mark=","),"</b><br>",
+                  "Densidad: <b>",format(densidad,big.mark=",")," hab/km2</b></div>"),
+    label=~paste0(nombre," · ",format(poblacion,big.mark=",")," hab.")) |>
+  addLegend("bottomright",pal=pal_pob,values=~poblacion,title="Poblacion",opacity=0.85) |>
+  setView(-99.13,19.37,zoom=10)
+```
+
+### Densidad por alcaldia
+
+```{r}
+#| echo: false
+alc_ord<-alcaldias[order(alcaldias$densidad,decreasing=TRUE),]
+plot_ly(alc_ord,height=560) |>
+  add_bars(x=~reorder(nombre,densidad),y=~densidad,
+    marker=list(color=~densidad,
+      colorscale=list(c(0,"#1a1a3e"),c(.5,"#f39c12"),c(1,"#e74c3c")),
+      showscale=FALSE,line=list(color="rgba(255,255,255,0.15)",width=1)),
+    hovertemplate="<b>%{x}</b><br>%{y:,.0f} hab/km2<extra></extra>") |>
+  layout(paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",
+         font=list(color="white",size=11),
+         xaxis=list(title="",tickangle=-35,gridcolor="rgba(255,255,255,0.06)"),
+         yaxis=list(title="Densidad (hab/km2)",gridcolor="rgba(255,255,255,0.10)"),
+         showlegend=FALSE,margin=list(t=20,b=110))
+```
+:::
+::::
+:::::
+:::::::::::
+
+------------------------------------------------------------------------
+
+## Salud Publica {.smaller}
+
+::::::::::: columns
+::::::: {.column width="36%"}
+:::::: left-panel
+**Cobertura hospitalaria y carga de enfermedad**
+
+El *donde* importa tanto como el *que* en salud publica. Los mapas de burbujas revelan brechas de cobertura, hotspots de enfermedades infecciosas y la distribucion desigual de factores de riesgo cronico.
+
+::: insight-box
+El <b>62 %</b> de las camas hospitalarias del pais se concentran en tan solo <b>5 estados</b> del centro-norte.
+:::
+
+::: insight-box
+El sur-sureste concentra el <b>74 %</b> de los casos de dengue, correlacionados con temperatura y precipitacion.
+:::
+
+::: insight-box
+La diabetes tipo 2 es <b>2.3 x mas prevalente</b> en municipios a mas de 50 km de un hospital de segundo nivel.
+:::
+::::::
+:::::::
+
+::::: {.column width="64%"}
+:::: map-panel
+::: panel-tabset
+### Hospitales CDMX
+
+```{r}
+#| echo: false
+hospitales<-data.frame(
+  nombre=c("Hospital General de Mexico","INER","INCAN","Hospital de la Mujer",
+           "IMSS Siglo XXI","ISSSTE B. Sepulveda","Hospital Juarez","CMN La Raza",
+           "Hospital Xoco","Hosp. Pediatrico Tacubaya","IMSS UMAE Lomas Verdes",
+           "Hospital Angeles Pedregal","Medica Sur","INCMNSZ","Hospital ABC Santa Fe"),
+  lat=c(19.411,19.326,19.338,19.418,19.397,19.374,19.436,19.474,
+        19.389,19.396,19.488,19.319,19.340,19.304,19.361),
+  lng=c(-99.152,-99.157,-99.163,-99.148,-99.147,-99.168,-99.109,-99.145,
+        -99.163,-99.191,-99.238,-99.218,-99.177,-99.148,-99.278),
+  tipo=c("Federal","Federal","Federal","Federal","IMSS","ISSSTE","Federal","IMSS",
+         "Local","Local","IMSS","Privado","Privado","Federal","Privado"),
+  camas=c(2500,800,1200,400,1800,600,900,1500,350,280,900,550,680,750,480)
+)
+pal_tipo<-colorFactor(c("#e74c3c","#3498db","#f39c12","#9b59b6","#2ecc71"),
+                       levels=c("Federal","IMSS","ISSSTE","Local","Privado"))
+leaflet(hospitales,height=570) |>
+  addProviderTiles(providers$CartoDB.DarkMatter) |>
+  addCircleMarkers(lat=~lat,lng=~lng,radius=~sqrt(camas/12),fillColor=~pal_tipo(tipo),
+    color="white",weight=1.4,fillOpacity=0.88,
+    popup=~paste0("<div style='font-family:sans-serif;min-width:200px'>",
+                  "<b style='color:#f39c12;font-size:1.05em'>",nombre,"</b>",
+                  "<hr style='margin:4px 0;opacity:.3'>",
+                  "Tipo: <b>",tipo,"</b><br>",
+                  "Camas: <b>",format(camas,big.mark=","),"</b></div>"),
+    label=~paste0(nombre," (",camas," camas)")) |>
+  addLegend("bottomright",pal=pal_tipo,values=~tipo,
+            title="Tipo de hospital",opacity=0.85) |>
+  setView(-99.165,19.39,zoom=11)
+```
+
+### Incidencia de enfermedades
+
+```{r}
+#| echo: false
+incidencia<-data.frame(
+  estado      =c("CDMX","Jalisco","Nuevo Leon","Veracruz","Oaxaca","Chiapas","Guerrero",
+                  "Edomex","Puebla","Michoacan","Tabasco","Yucatan","Quintana Roo","Sinaloa","Sonora"),
+  lat         =c(19.43,20.66,25.59,19.18,17.07,16.75,17.55,19.47,18.86,19.22,
+                  18.00,20.97,19.18,24.82,29.07),
+  lng         =c(-99.13,-103.35,-99.99,-96.14,-96.72,-93.10,-99.55,-99.76,-98.20,-101.74,
+                  -92.92,-89.62,-88.50,-107.39,-110.96),
+  dengue_k    =c(1.2,2.4,0.8,3.1,1.8,2.2,2.8,1.5,0.9,1.2,4.1,3.8,5.2,1.4,0.6),
+  diabetes_pct=c(14.2,12.8,11.5,13.1,10.2,8.9,9.8,13.5,11.8,11.2,12.4,13.8,11.1,10.9,12.1),
+  obesidad_pct=c(38.2,35.6,33.1,30.8,25.4,22.1,26.8,36.9,34.2,31.5,33.8,36.2,34.5,29.8,34.9),
+  camas_x1000 =c(2.1,1.8,2.4,0.9,0.7,0.6,0.8,1.2,1.1,0.8,1.0,1.3,1.5,1.4,1.9)
+)
+pal_dng<-colorNumeric(c("#0d1117","#154360","#f39c12","#e74c3c"),incidencia$dengue_k)
+leaflet(incidencia,height=570) |>
+  addProviderTiles(providers$CartoDB.DarkMatterNoLabels) |>
+  addProviderTiles(providers$CartoDB.DarkMatterOnlyLabels,options=tileOptions(opacity=0.5)) |>
+  addCircleMarkers(lat=~lat,lng=~lng,radius=~dengue_k*7,fillColor=~pal_dng(dengue_k),
+    color="white",weight=1.2,fillOpacity=0.88,
+    popup=~paste0("<div style='font-family:sans-serif;min-width:190px'>",
+                  "<b style='color:#f39c12;font-size:1.1em'>",estado,"</b>",
+                  "<hr style='margin:4px 0;opacity:.3'>",
+                  "Dengue: <b>",dengue_k,"k casos/ano</b><br>",
+                  "Diabetes: <b>",diabetes_pct,"%</b><br>",
+                  "Obesidad: <b>",obesidad_pct,"%</b><br>",
+                  "Camas/1000 hab: <b>",camas_x1000,"</b></div>"),
+    label=~paste0(estado," · ",dengue_k,"k casos dengue")) |>
+  addLegend("bottomright",pal=pal_dng,values=~dengue_k,
+            title="Dengue (miles/ano)",opacity=0.85) |>
+  setView(-100,22,zoom=4)
+```
+
+### Diabetes y Obesidad
+
+```{r}
+#| echo: false
+plot_ly(incidencia,height=560) |>
+  add_markers(x=~obesidad_pct,y=~diabetes_pct,text=~estado,
+    marker=list(size=~camas_x1000*10,color=~dengue_k,
+      colorscale=list(c(0,"#1a1a3e"),c(.5,"#9b59b6"),c(1,"#e74c3c")),
+      showscale=TRUE,
+      colorbar=list(title="Dengue (k)",titlefont=list(color="white"),
+                    tickfont=list(color="white")),
+      line=list(color="rgba(255,255,255,0.35)",width=1),opacity=0.88),
+    hovertemplate=paste0("<b>%{text}</b><br>Obesidad: %{x:.1f}%<br>",
+                          "Diabetes: %{y:.1f}%<br>Tamano = camas/1000<extra></extra>")) |>
+  add_text(x=~obesidad_pct,y=~diabetes_pct,text=~estado,textposition="top center",
+           textfont=list(size=9,color="rgba(255,255,255,0.6)"),showlegend=FALSE) |>
+  layout(paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)",
+         font=list(color="white",size=12),
+         xaxis=list(title="Prevalencia obesidad (%)",gridcolor="rgba(255,255,255,0.10)"),
+         yaxis=list(title="Prevalencia diabetes (%)",gridcolor="rgba(255,255,255,0.10)"),
+         showlegend=FALSE,margin=list(t=30,r=80))
+```
+:::
+::::
+:::::
+:::::::::::
+
+------------------------------------------------------------------------
+
+## Datos y Rutas {.smaller}
+
+:::::::::: columns
+:::::::: {.column width="36%"}
+::::::: left-panel
+**Redes, flujos y accesibilidad territorial**
+
+El analisis de rutas integra datos de salud, transporte y economia para responder preguntas criticas: cual es el hospital mas cercano desde cualquier municipio, que zonas quedan fuera de la red de distribucion, o como optimizar una ruta de recoleccion.
+
+::: insight-box
+<b>Salud:</b> el tiempo de traslado a un hospital de tercer nivel supera las <b>2 horas</b> para el 28 % de la poblacion rural de Mexico.
+:::
+
+::: insight-box
+<b>Transporte:</b> optimizar las rutas de ultima milla puede reducir los costos logisticos entre un <b>15 y 30 %</b> en zonas metropolitanas.
+:::
+
+::: insight-box
+<b>Economia:</b> la accesibilidad vial explica el <b>41 %</b> de la varianza en el indice de marginacion municipal segun datos del CONEVAL.
+:::
+
+::: {style="margin-top:12px; font-size:0.72em; color:rgba(255,255,255,0.45);"}
+Aplicacion interactiva desarrollada con R Shiny y datos abiertos →
+:::
+:::::::
+::::::::
+
+::: {.column width="64%" style="padding:4px 0 0 12px;"}
+<iframe src="https://expandaventures.shinyapps.io/Geomatica_CentroGeo_Proyecto/" width="100%" height="680px" style="border:1px solid rgba(255,255,255,0.12); border-radius:8px; background:#0d0f18;" allow="fullscreen" loading="lazy">
+
+</iframe>
+:::
+::::::::::
+
+------------------------------------------------------------------------
+
+## Plataformas Web {.smaller}
+
+:::::::::: columns
+:::::::: {.column width="36%"}
+::::::: left-panel
+**Herramientas para ciencia de datos espaciales reproducible**
+
+La combinacion de R Shiny, Quarto y practicas de reproducibilidad esta redefiniendo como se comunican los resultados geograficos, de la academia al sector publico.
+
+::: insight-box
+<b>R Shiny</b> permite construir aplicaciones web interactivas directamente desde R, sin necesidad de conocer HTML o JavaScript. Ideal para dashboards geoespaciales y herramientas de toma de decisiones en tiempo real.
+:::
+
+::: insight-box
+<b>Quarto</b> es el sistema de publicacion cientifica de nueva generacion: combina codigo, texto y visualizaciones en un mismo documento reproducible, exportable a HTML, PDF o presentaciones como esta.
+:::
+
+::: insight-box
+<b>Reproducibilidad:</b> documentar el flujo completo de datos, codigo y resultados garantiza que cualquier analisis pueda ser verificado, auditado o actualizado por otro equipo.
+:::
+
+::: {style="margin-top:12px; font-size:0.72em; color:rgba(255,255,255,0.45);"}
+Explora la aplicacion interactiva →
+:::
+:::::::
+::::::::
+
+::: {.column width="64%" style="padding:4px 0 0 12px;"}
+<iframe src="https://noe-osorio-garcia.shinyapps.io/Geomatica_UNAM/" width="100%" height="680px" style="border:1px solid rgba(255,255,255,0.12); border-radius:8px; background:#0d0f18;" allow="fullscreen" loading="lazy">
+
+</iframe>
+:::
+::::::::::
+
+------------------------------------------------------------------------
+
+## Documentos Web / Material / Tutoriales {.smaller}
+
+:::: {.columns}
+::: {.column width="100%" style="padding:0;"}
+<iframe
+  src="https://noeosoriopk-observacionlibro.share.connect.posit.cloud/"
+  width="100%"
+  height="720px"
+  style="border:1px solid rgba(255,255,255,0.12); border-radius:8px; background:#0d0f18;"
+  allow="fullscreen"
+  loading="lazy">
+</iframe>
+:::
+::::
+
+------------------------------------------------------------------------
+##  {background-color="#0a0a1a"}
+
+::::::::::: {style="display:flex; flex-direction:column; align-items:center;             justify-content:center; height:640px; text-align:center; gap:20px;"}
+<h1 style="font-size:2em; font-weight:800; margin:0; line-height:1.15;
+           background: linear-gradient(135deg,#3498db,#e74c3c,#f39c12);
+           -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+           background-clip:text;">
+
+Los datos espaciales no son solo mapas.
+
+</h1>
+
+<p style="color:rgba(255,255,255,0.75); font-size:1.05em; max-width:700px;
+          line-height:1.65; margin:0;">
+
+Son la capa que conecta <b style="color:#3498db;">negocios</b>, <b style="color:#e74c3c;">historia</b>, <b style="color:#2ecc71;">politica economica</b>, <b style="color:#f39c12;">planeacion urbana</b>, <b style="color:#9b59b6;">salud publica</b> y <b style="color:#1abc9c;">redes de transporte</b> con el territorio donde todo sucede.
+
+</p>
+
+::::::::: {style="display:flex; flex-wrap:wrap; gap:14px; justify-content:center;             margin-top:10px; max-width:800px;"}
+::: {style="background:rgba(52,152,219,0.15); border:1px solid rgba(52,152,219,0.4);               border-radius:10px; padding:12px 20px; font-size:0.8em; color:#3498db;"}
+```         
+Urbanismo y Planeacion
+```
+:::
+
+::: {style="background:rgba(231,76,60,0.15); border:1px solid rgba(231,76,60,0.4);               border-radius:10px; padding:12px 20px; font-size:0.8em; color:#e74c3c;"}
+```         
+Marketing Geoespacial
+```
+:::
+
+::: {style="background:rgba(46,204,113,0.15); border:1px solid rgba(46,204,113,0.4);               border-radius:10px; padding:12px 20px; font-size:0.8em; color:#2ecc71;"}
+```         
+Medio Ambiente
+```
+:::
+
+::: {style="background:rgba(243,156,18,0.15); border:1px solid rgba(243,156,18,0.4);               border-radius:10px; padding:12px 20px; font-size:0.8em; color:#f39c12;"}
+```         
+Arqueologia e Historia
+```
+:::
+
+::: {style="background:rgba(155,89,182,0.15); border:1px solid rgba(155,89,182,0.4);               border-radius:10px; padding:12px 20px; font-size:0.8em; color:#9b59b6;"}
+```         
+Economia Regional
+```
+:::
+
+::: {style="background:rgba(26,188,156,0.15); border:1px solid rgba(26,188,156,0.4);               border-radius:10px; padding:12px 20px; font-size:0.8em; color:#1abc9c;"}
+```         
+Salud Publica
+```
+:::
+:::::::::
+
+::: {style="margin-top:16px; font-size:0.75em; color:rgba(255,255,255,0.35);"}
+GeoLab · Ibero 2026  \|  R · Quarto · leaflet · plotly · Shiny
+:::
+:::::::::::
