@@ -794,6 +794,6 @@ Salud Publica
 :::::::::
 
 ::: {style="margin-top:16px; font-size:0.75em; color:rgba(255,255,255,0.35);"}
-GeoLab · Ibero 2026  \|  R · Quarto · leaflet · plotly · Shiny
+GeoLab · Ibero 2026  \|  Dr. Isidro Soloaga
 :::
 :::::::::::
